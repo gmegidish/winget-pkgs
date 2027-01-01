@@ -15,7 +15,6 @@ jobs:
       - name: install current winget
         shell: pwsh
         run: |
-          Install-PackageProvider -Name NuGet -Force | Out-Null
           Install-Module -Name Microsoft.WinGet.Client -Force -Repository PSGallery | Out-Null
           Repair-WinGetPackageManager -Latest -Force
       - name: winget version

@@ -1,0 +1,50 @@
+name: Test mobilecli from public winget source
+on:
+  push:
+    branches: [test-winget-public-mobilecli]
+permissions: {}
+jobs:
+  winget:
+    name: winget (${{ matrix.os }})
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [windows-2025, windows-11-arm]
+    steps:
+      - name: install current winget
+        shell: pwsh
+        run: |
+          Install-PackageProvider -Name NuGet -Force | Out-Null
+          Install-Module -Name Microsoft.WinGet.Client -Force -Repository PSGallery | Out-Null
+          Repair-WinGetPackageManager -Latest -Force
+      - name: winget version
+        shell: pwsh
+        run: winget --version
+      - name: update public source
+        shell: pwsh
+        run: winget source update --name winget --disable-interactivity
+      - name: winget show
+        shell: pwsh
+        run: |
+          winget show --id MobileNext.mobilecli --exact --source winget --versions --accept-source-agreements --disable-interactivity
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          winget show --id MobileNext.mobilecli --exact --source winget --accept-source-agreements --disable-interactivity
+          exit $LASTEXITCODE
+      - name: winget install
+        shell: pwsh
+        run: |
+          winget install --id MobileNext.mobilecli --exact --source winget --accept-source-agreements --accept-package-agreements --disable-interactivity
+          exit $LASTEXITCODE
+      - name: run installed mobilecli
+        shell: pwsh
+        run: |
+          $links = Join-Path $env:LOCALAPPDATA 'Microsoft\WinGet\Links'
+          Get-ChildItem $links
+          & (Join-Path $links 'mobilecli.exe') --version
+          exit $LASTEXITCODE
+      - name: winget uninstall
+        shell: pwsh
+        run: |
+          winget uninstall --id MobileNext.mobilecli --exact --disable-interactivity
+          exit $LASTEXITCODE
